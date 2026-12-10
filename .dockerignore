@@ -1,0 +1,12 @@
+# container/.dockerignore — mantém o contexto de build mínimo e sem evidências
+# Nunca enviar evidências, COWs ou histories para o daemon Docker.
+.git
+.opencode
+evidence
+**/*.disk
+**/*.cast
+**/*.pcap
+**/*.log
+docs
+tests
+README.md

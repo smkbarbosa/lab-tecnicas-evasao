@@ -1,0 +1,28 @@
+# Evidências: mantidas fora do versionamento (integridade garantida por
+# evidence-manifest.json + SHA256SUMS, com o commit ID registrado dentro)
+evidence/
+
+# Artefatos de execução
+*.cast
+*.pcap
+*.log
+__pycache__/
+
+# Sistema de arquivos COW das máquinas Netkit (criado em lab/ durante a
+# execução; nunca versionado — pode ocupar centenas de MB)
+*.disk
+*.disk.*
+
+# Dependências locais
+/node_modules/
+vendor/
+
+# Backups gerados pelo instalador do Netkit
+*.bak
+*.bak_*
+
+# Editors
+.vscode/
+.idea/
+*~
+.opencode
