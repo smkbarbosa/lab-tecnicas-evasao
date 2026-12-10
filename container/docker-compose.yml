@@ -1,0 +1,85 @@
+# container/docker-compose.yml — netkit-firewall-lab
+#
+# Requisitos de containerização atendidos:
+#   - Versões fixadas (imagem por tag imutável do projeto + build com base por digest)
+#   - Volumes persistentes APENAS para projeto e evidências
+#   - NENHUMA porta publicada no hospedeiro
+#   - Rede experimental ISOLADA (internal: true, sem rota de saída)
+#   - Instalação (build) separada da execução (up)
+#   - Recursos experimentais limpos no down (COWs e sockets ficam no container,
+#     que é removido; evidências ficam no volume do projeto e sobrevivem)
+#   - Contêiner NÃO privilegiado, com no-new-privileges e cap_drop: ALL
+#     (capabilities só são adicionadas se o PoC comprovar necessidade —
+#      qualquer adição fica documentada em docs/08-poc-docker.md)
+
+name: netkit-firewall-lab
+
+services:
+  lab:
+    build:
+      context: ..
+      dockerfile: container/Dockerfile
+      target: runtime
+    image: netkit-firewall-lab:1.0.0
+    container_name: netkit-firewall-lab
+    hostname: netkit-lab
+    init: true
+    tty: true
+    stdin_open: true
+    working_dir: /workspace
+    user: labuser
+    environment:
+      BACKEND: netkit
+      LAB_DIR: /workspace/lab
+      EVIDENCE_ROOT: /workspace/evidence
+      NETKIT_HOME: /opt/netkit-jh
+    volumes:
+      # Somente projeto + evidências (nada de $HOME ou / do hospedeiro)
+      - ..:/workspace
+      # Evidências visíveis dentro das máquinas Netkit via /hosthome
+      # (mecanismo de compartilhamento de arquivos do próprio Netkit):
+      # /hosthome/evidence == /workspace/evidence
+      - ../evidence:/home/labuser/evidence
+    # --- DESVIO DOCUMENTADO (exigência do backend Netkit-JH) ---------------
+    # O kernel User-mode Linux do Netkit aborta o boot de duas formas:
+    #   1) "/dev/shm must be not mounted noexec" — porque o Docker monta
+    #      /dev/shm com noexec por padrão. Em um sistema Linux não
+    #      containerizado /dev/shm é montado SEM noexec, portanto esta
+    #      montagem apenas reproduz o comportamento do hospedeiro DENTRO do
+    #      contêiner isolado.
+    #   2) "Bus error - the host /dev/shm or /tmp mount likely just ran out of
+    #      space" — o UML usa /dev/shm como armazenamento temporário do
+    #      próprio kernel. Com 64 MB, duas ou três VMs simultâneas esgotavam o
+    #      espaço e o kernel panicava (SIGSEGV/SIGABRT). 512 MB comporta as
+    #      três VMs do laboratório (64+96+64 MB de RAM + sobrecarga do UML).
+    #
+    # O que MUDA: execução de binários e uso de memória temporária em
+    # /dev/shm (tmpfs) dentro do próprio contêiner.
+    # O que NÃO MUDA: nenhuma capability (cap_drop ALL permanece),
+    # no-new-privileges, seccomp em modo filtro, AppArmor padrão, nenhuma
+    # porta publicada, rede interna, volumes restritos, usuário não-root.
+    # Nada disso é desabilitado e nada é alterado no hospedeiro.
+    # Registrado em docs/08-poc-docker.md (seção de desvios).
+    tmpfs:
+      - /dev/shm:rw,exec,nosuid,nodev,size=512m
+    networks:
+      - experiment
+    ports: []          # sem publicação de portas no hospedeiro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # devices: nenhum. O Netkit-JH sem domínios `tap` usa apenas o hub
+    # virtual (uml_switch) via sockets — não requer /dev/net/tun.
+    # Se o PoC provar o contrário, adiciona-se APENAS /dev/net/tun e
+    # CAP_NET_ADMIN (nunca --privileged), com registro documentado.
+    restart: "no"
+
+networks:
+  experiment:
+    # Rede experimental isolada: sem gateway para fora, sem port mapping
+    internal: true
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.255.0/24
