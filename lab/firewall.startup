@@ -1,0 +1,95 @@
+#!/bin/sh
+# firewall.startup — máquina firewall (fronteira entre EXTERNA e INTERNA)
+# Encaminhamento IPv4 + filtragem Netfilter. Tudo restrito a este nó virtual.
+
+# --- Guarda anti-hospedeiro ---------------------------------------------
+is_netkit_guest() {
+    [ -e /etc/vhostconfigured ] && return 0
+    [ -e /etc/netkit/.vhostconfigured ] && return 0
+    grep -qiE 'user-mode linux|\buml\b' /proc/version 2>/dev/null && return 0
+    return 1
+}
+is_wsl_host() { grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null; }
+if ! is_netkit_guest; then
+    if is_wsl_host; then
+        echo "ERRO: firewall.startup executado no hospedeiro (WSL). Abortando." >&2
+        exit 1
+    fi
+    echo "AVISO: marcadores Netkit não detectados; seguindo por ser ambiente não-hospedeiro." >&2
+fi
+# ------------------------------------------------------------------------
+
+# Interfaces: eth0 = EXTERNA (10.10.0.1/24), eth1 = INTERNA (10.20.0.1/24)
+ip addr replace 10.10.0.1/24 dev eth0
+ip link set eth0 up
+ip addr replace 10.20.0.1/24 dev eth1
+ip link set eth1 up
+
+# Encaminhamento IPv4 habilitado (somente neste namespace da VM)
+sysctl -w net.ipv4.ip_forward=1 >/dev/null
+
+# --- Política baseline (cenário 5.1) ------------------------------------
+# Objetivos verificados pela matriz experimental:
+#   EXP-01 HTTP a partir do firewall ....... PERMITIDO
+#   EXP-02 TCP externo não autorizado ....... BLOQUEADO
+#   EXP-03 origem incompatível .............. BLOQUEADO (rp_filter + regras)
+#   EXP-04 ICMP externo convencional ........ PERMITIDO (exceção de diagnóstico)
+#   EXP-05 ICMP com marcador sintético ...... PERMITIDO (mesma classe ICMP)
+iptables -F
+iptables -X
+iptables -t nat -F 2>/dev/null
+iptables -t mangle -F 2>/dev/null
+
+iptables -P INPUT DROP
+iptables -P FORWARD DROP
+iptables -P OUTPUT ACCEPT
+
+# Tratamento de pacotes já estabelecidos e do loopback
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# --- Filtragem anti-spoofing (EXP-03) ------------------------------------
+# Endereços de origem incompatíveis com a zona de entrada são descartados.
+# A regra usa LOG antes do DROP para permitir a observação dos descartes
+# (cenário 5.2) e o registro dos contadores.
+iptables -A INPUT -i eth0 -s 10.20.0.0/24 -m limit --limit 5/min -j LOG \
+    --log-prefix "NK-SPOOF-IN-EXT: " --log-level 4
+iptables -A INPUT -i eth0 -s 10.20.0.0/24 -j DROP
+iptables -A INPUT -i eth1 -s 10.10.0.0/24 -m limit --limit 5/min -j LOG \
+    --log-prefix "NK-SPOOF-IN-INT: " --log-level 4
+iptables -A INPUT -i eth1 -s 10.10.0.0/24 -j DROP
+iptables -A FORWARD -i eth0 -s 10.20.0.0/24 -m limit --limit 5/min -j LOG \
+    --log-prefix "NK-SPOOF-FWD: " --log-level 4
+iptables -A FORWARD -i eth0 -s 10.20.0.0/24 -j DROP
+iptables -A FORWARD -i eth1 -s 10.10.0.0/24 -m limit --limit 5/min -j LOG \
+    --log-prefix "NK-SPOOF-FWD: " --log-level 4
+iptables -A FORWARD -i eth1 -s 10.10.0.0/24 -j DROP
+# ------------------------------------------------------------------------
+
+# Exceções de diagnóstico ICMP no INPUT (echo-request/reply e erros relevantes)
+iptables -A INPUT -p icmp --icmp-type echo-request -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type echo-reply -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type destination-unreachable -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type time-exceeded -j ACCEPT
+
+# ICMP de diagnóstico encaminhado entre as zonas (baseline permite)
+iptables -A FORWARD -p icmp --icmp-type echo-request -j ACCEPT
+iptables -A FORWARD -p icmp --icmp-type echo-reply -j ACCEPT
+iptables -A FORWARD -p icmp --icmp-type destination-unreachable -j ACCEPT
+iptables -A FORWARD -p icmp --icmp-type time-exceeded -j ACCEPT
+
+# Fluxo TCP autorizado: EXTERNA -> alvo:8080 (serviço demonstrativo)
+iptables -A FORWARD -s 10.10.0.0/24 -d 10.20.0.10 -p tcp --dport 8080 \
+    -m conntrack --ctstate NEW -j ACCEPT
+
+# Qualquer outro NEW é descartado (o log permite observar os descartes)
+iptables -A FORWARD -m conntrack --ctstate NEW -j LOG \
+    --log-prefix "NK-FWD-DROP: " --log-level 4
+iptables -A INPUT -m conntrack --ctstate NEW -j LOG \
+    --log-prefix "NK-IN-DROP: " --log-level 4
+
+# Contadores zerados para leitura idempotente por cenário
+iptables -Z
+
+echo "firewall: políticas iniciais aplicadas (INPUT/FORWARD=DROP, OUTPUT=ACCEPT)"

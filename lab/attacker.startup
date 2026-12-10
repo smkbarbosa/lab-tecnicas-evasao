@@ -1,0 +1,31 @@
+#!/bin/sh
+# attacker.startup — máquina atacante (domínio de colisão EXTERNA)
+# Executado por NETKIT-JH dentro da máquina virtual com /bin/sh.
+# NUNCA deve rodar no hospedeiro (verifica abaixo).
+
+# --- Guarda anti-hospedeiro ---------------------------------------------
+is_netkit_guest() {
+    [ -e /etc/vhostconfigured ] && return 0
+    [ -e /etc/netkit/.vhostconfigured ] && return 0
+    grep -qiE 'user-mode linux|\buml\b' /proc/version 2>/dev/null && return 0
+    return 1
+}
+is_wsl_host() { grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null; }
+if ! is_netkit_guest; then
+    if is_wsl_host; then
+        echo "ERRO: attacker.startup executado no hospedeiro (WSL). Abortando." >&2
+        exit 1
+    fi
+    echo "AVISO: marcadores Netkit não detectados; seguindo por ser ambiente não-hospedeiro." >&2
+fi
+# ------------------------------------------------------------------------
+
+# Endereço sintético do laboratório (espaço privado, sem destino público)
+ip addr replace 10.10.0.10/24 dev eth0
+ip link set eth0 up
+
+# Gateway padrão aponta para a interface eth0 do firewall (10.10.0.1)
+ip route replace default via 10.10.0.1 dev eth0
+
+# Confirmação silenciosa para o manifesto de evidências
+echo "attacker: eth0=$(ip -o -4 addr show dev eth0 | awk '{print $4}') gw=$(ip route show default | awk '{print $3}')"

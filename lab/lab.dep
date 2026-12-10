@@ -1,0 +1,4 @@
+# lab.dep — ordem de inicialização (paralelismo seguro)
+# O firewall deve subir antes dos demais, pois é ele quem encaminha tráfego
+# entre os domínios de colisão EXTERNA e INTERNA.
+firewall: attacker target

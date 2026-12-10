@@ -1,0 +1,64 @@
+#!/bin/sh
+# target.startup — máquina alvo (domínio de colisão INTERNA)
+# Serviço HTTP demonstrativo na porta 8080, conteúdo exclusivamente sintético.
+
+# --- Guarda anti-hospedeiro ---------------------------------------------
+is_netkit_guest() {
+    [ -e /etc/vhostconfigured ] && return 0
+    [ -e /etc/netkit/.vhostconfigured ] && return 0
+    grep -qiE 'user-mode linux|\buml\b' /proc/version 2>/dev/null && return 0
+    return 1
+}
+is_wsl_host() { grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null; }
+if ! is_netkit_guest; then
+    if is_wsl_host; then
+        echo "ERRO: target.startup executado no hospedeiro (WSL). Abortando." >&2
+        exit 1
+    fi
+    echo "AVISO: marcadores Netkit não detectados; seguindo por ser ambiente não-hospedeiro." >&2
+fi
+# ------------------------------------------------------------------------
+
+ip addr replace 10.20.0.10/24 dev eth0
+ip link set eth0 up
+ip route replace default via 10.20.0.1 dev eth0
+
+# Serviço HTTP demonstrativo: escolhe o interpretador disponível na imagem.
+# O arquivo do serviço vive no diretório do laboratório, montado no convidado
+# como /hostlab (mecanismo oficial do Netkit); NÃO existe em /.
+# Conteúdo estritamente sintético (nenhum dado real ou institucional).
+HTTP_SCRIPT=/hostlab/target/http-server.py
+
+# O script de startup roda dentro da unit systemd "Netkit Startup", cujo
+# KillMode=control-group mata TODOS os processos do cgroup quando a unit
+# termina. Por isso um simples `nohup ... &` era iniciado e morto (log criado
+# e vazio, sem traceback). A solução é delegar o serviço ao próprio systemd do
+# convidado como unit transiente (systemd-run --collect); ele sobrevive ao fim
+# da inicialização. O fallback nohup cobre imagens sem systemd.
+start_http() { # start_http <interpretador>
+    if command -v systemd-run >/dev/null 2>&1; then
+        systemd-run --unit=target-http --collect \
+            --property=StandardOutput=file:/var/log/demo-http.log \
+            --property=StandardError=file:/var/log/demo-http.err \
+            "$1" "$HTTP_SCRIPT" && return 0
+    fi
+    nohup "$1" "$HTTP_SCRIPT" >/var/log/demo-http.log 2>&1 </dev/null &
+}
+
+if command -v python3 >/dev/null 2>&1 && [ -f "$HTTP_SCRIPT" ]; then
+    start_http python3
+    echo "target: HTTP 8080 via python3"
+elif command -v python >/dev/null 2>&1 && [ -f "$HTTP_SCRIPT" ]; then
+    start_http python
+    echo "target: HTTP 8080 via python"
+elif command -v nc >/dev/null 2>&1; then
+    # Fallback minimalista: resposta fixa a cada conexão
+    while true; do
+        printf 'HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 46\r\n\r\nnetkit-firewall-lab: conteudo sintetico de exemplo\n' \
+            | nc -l -p 8080 -q 1 >/dev/null 2>&1
+    done &
+    echo "target: HTTP 8080 via nc (pid $!)"
+else
+    echo "target: ERRO — nenhum servidor HTTP disponível (python3/python/nc)" >&2
+    exit 1
+fi
