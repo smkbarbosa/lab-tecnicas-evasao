@@ -4,6 +4,9 @@ evidence/
 
 # Artefatos de execução
 *.cast
+# ... exceto as gravações curadas publicadas no site (docs/06, §7.1):
+# cópia explícita via scripts/publish-casts.sh, revisada e com SHA-256
+!docs/casts/**
 *.pcap
 *.log
 __pycache__/

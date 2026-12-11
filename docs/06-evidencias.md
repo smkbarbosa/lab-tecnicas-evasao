@@ -12,6 +12,8 @@
    manifesto quanto em `SHA256SUMS`.
 4. **Preservação.** As evidências ficam no bind mount `evidence/`, fora do
    versionamento Git, e sobrevivem à remoção dos contêineres e das VMs.
+   Exceção editorial, restrita e deliberada: as gravações `.cast` de uma execução
+   de referência podem ser publicadas em `docs/casts/` (ver §7.1).
 
 ## 2. Identificador da execução
 
@@ -108,6 +110,30 @@ executada, o relatório registra **não verificado** (nunca PASS).
 - Nenhuma evidência é enviada automaticamente para serviços externos.
 - Para entregar uma execução, preserve o diretório `evidence/<RUN_ID>/`
   inteiro e o commit correspondente.
+
+### 7.1 Publicação editorial de gravações (exceção)
+
+O site do projeto (`docs/index.html`, GitHub Pages) reproduz as gravações
+Asciinema dos cenários. Essa é a **única** exceção ao princípio "nada é
+publicado automaticamente", e ela é deliberada:
+
+```bash
+./scripts/publish-casts.sh <RUN_ID>
+```
+
+O script:
+
+1. lê apenas `evidence/<RUN_ID>/*.cast`;
+2. valida o formato Asciinema v2 (cabeçalho + eventos `o/i/r`);
+3. **recusa** a publicação se houver padrão sensível (`/home/`, `/root/`,
+   chave privada, credenciais, e-mail);
+4. copia para `docs/casts/<RUN_ID>/` e grava `manifest.json` com SHA-256 e
+   duração de cada gravação.
+
+Capturas `.pcap`, regras, contadores, metadados e relatórios **nunca** são
+copiados para `docs/`. A página exibida em produção aponta para um `RUN_ID`
+fixo de referência; trocar a execução exibida exige alterar `CAST_RUN` em
+`docs/index.html` e rodar o script acima.
 
 ## 8. Reprodutibilidade
 

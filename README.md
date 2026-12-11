@@ -128,6 +128,13 @@ python3 -m http.server 8000 --directory docs
 ```
 
 Os links para `01-diagnostico.html` … `10-relatorio-cientifico.html` passam a
-resolver no Pages, onde o Jekyll converte os arquivos `.md` em HTML. Nenhuma
-evidência bruta é publicada: a página traz apenas resultados agregados, e
-`evidence/` permanece fora do Git.
+resolver no Pages, onde o Jekyll converte os arquivos `.md` em HTML. A página
+ainda reproduz as gravações Asciinema dos quatro cenários (player próprio, sem
+CDN). As gravações saem de `evidence/` apenas por decisão explícita:
+
+```bash
+./scripts/publish-casts.sh <RUN_ID>   # copia .cast para docs/casts/ com SHA-256
+```
+
+Capturas, regras e metadados permanecem fora do Git: `evidence/` nunca é
+publicado automaticamente (ver `docs/06-evidencias.md`, §7.1).

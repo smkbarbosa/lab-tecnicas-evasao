@@ -1,0 +1,12 @@
+{
+  "run_id": "20261211T0130Z",
+  "published_utc": "2026-12-11T02:23:14Z",
+  "source": "evidence/20261211T0130Z",
+  "note": "Gravação curada para o site. Evidências completas permanecem fora do Git.",
+  "casts": {
+    "anti-spoofing.cast": {"sha256": "453cb9423c8321f5a97f25c54d6ba24fbe90ca1e1014de1104129779893c6a11", "duration_s": 42.00, "title": "netkit-firewall-lab: anti-spoofing (20261211T0130Z)"},
+    "baseline.cast": {"sha256": "d59773f4bea9508de59b2841f70e4c6e983564761c6265dcdcf5d89a0b863717", "duration_s": 36.22, "title": "netkit-firewall-lab: baseline (20261211T0130Z)"},
+    "hardening.cast": {"sha256": "2b5b1098772f47f99b143a26cb05daf6de51cb96cf88b6379215bc326c2f6a6e", "duration_s": 59.72, "title": "netkit-firewall-lab: hardening (20261211T0130Z)"},
+    "icmp-inspection.cast": {"sha256": "fcd8f53c271cd61df0127eda70b5eeff39609076157cf38d098c75795d9232ec", "duration_s": 31.97, "title": "netkit-firewall-lab: icmp-inspection (20261211T0130Z)"}
+  }
+}
