@@ -32,7 +32,7 @@ BACKEND_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/${BACKEND}"
 
 if [[ ! -f "$BACKEND_DIR/adapter.sh" ]]; then
     echo "ERRO: backend '${BACKEND}' inexistente (esperado $BACKEND_DIR/adapter.sh)" >&2
-    return 1 2>/dev/null || exit 1
+    return 1
 fi
 
 # shellcheck source=/dev/null
@@ -42,6 +42,6 @@ source "$BACKEND_DIR/adapter.sh"
 for fn in name start stop status console exec pcap_start pcap_stop info; do
     if ! declare -F "backend::$fn" >/dev/null; then
         echo "ERRO: backend '${BACKEND}' não implementa backend::$fn" >&2
-        return 1 2>/dev/null || exit 1
+        return 1
     fi
 done

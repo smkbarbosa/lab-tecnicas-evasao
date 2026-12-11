@@ -36,7 +36,9 @@ save firewall "sysctl net.ipv4.icmp_echo_ignore_all net.ipv4.icmp_echo_ignore_br
     "icmp-sysctl.txt"
 
 icmp_rules="$EVIDENCE_DIR/icmp-regras-iniciais.txt"
-if [[ -s "$icmp_rules" ]] && grep -q "echo-request" "$icmp_rules"; then
+# `iptables -S` imprime os tipos ICMP em forma NUMÉRICA (--icmp-type 8), não
+# pelo nome "echo-request"; aceitar as duas formas evita falso negativo.
+if [[ -s "$icmp_rules" ]] && grep -qE -- '-p icmp.*(--icmp-type|echo-request)' "$icmp_rules"; then
     record "$SCENARIO" "ICMP-01" "Exceções de diagnóstico presentes na política inicial" \
         "Presentes" "Presentes" "PASS" "icmp-regras-iniciais.txt" \
         "Regras de echo-request/reply e erros ICMP identificadas no firewall"

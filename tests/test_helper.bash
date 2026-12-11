@@ -30,20 +30,30 @@ assert_failure() {
 }
 
 assert_output() {
-    # suporta: assert_output "texto"  |  assert_output --partial "texto"
+    # suporta: assert_output "texto" | --partial "texto" | --regexp "regex"
     local mode="exact" expected
     if [[ "${1:-}" == "--partial" ]]; then
         mode="partial"
         shift
+    elif [[ "${1:-}" == "--regexp" ]]; then
+        mode="regexp"
+        shift
     fi
     expected="$1"
-    if [[ "$mode" == "exact" ]]; then
-        [[ "${output:-}" == "$expected" ]] \
-            || fail "saída difere do esperado"$'\n'"esperado: $expected"$'\n'"obtido:  ${output:-<vazia>}"
-    else
-        [[ "${output:-}" == *"$expected"* ]] \
-            || fail "saída não contém o esperado"$'\n'"esperado (parcial): $expected"$'\n'"obtido: ${output:-<vazia>}"
-    fi
+    case "$mode" in
+        exact)
+            [[ "${output:-}" == "$expected" ]] \
+                || fail "saída difere do esperado"$'\n'"esperado: $expected"$'\n'"obtido:  ${output:-<vazia>}"
+            ;;
+        partial)
+            [[ "${output:-}" == *"$expected"* ]] \
+                || fail "saída não contém o esperado"$'\n'"esperado (parcial): $expected"$'\n'"obtido: ${output:-<vazia>}"
+            ;;
+        regexp)
+            [[ "${output:-}" =~ $expected ]] \
+                || fail "saída não casa com a expressão"$'\n'"esperado (regex): $expected"$'\n'"obtido: ${output:-<vazia>}"
+            ;;
+    esac
 }
 
 refute_output() {

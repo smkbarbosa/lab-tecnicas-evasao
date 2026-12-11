@@ -19,6 +19,10 @@ OUT="$ROOT/container/versions.lock"
     echo
     echo "[netkit]"
     echo "version=$(grep -oE 'NETKIT_VERSION=[0-9.]+' container/Dockerfile | head -1 | cut -d= -f2)"
+    # Versões e checksums registrados DENTRO da imagem construída (fonte
+    # imutável: não depende de arquivos locais do processo de instalação).
+    "$ROOT/scripts/docker.sh" run --rm --entrypoint cat netkit-firewall-lab:1.0.0 \
+        /opt/netkit-jh/VERSIONS.lock 2>/dev/null | sed 's/^/image /' || true
     if [[ -f "$ROOT/logs/netkit-1.1.3.sha256" ]]; then
         echo "# checksums oficiais (release-1.1.3.sha256):"
         sed 's/^/official /' "$ROOT/logs/netkit-1.1.3.sha256"
@@ -37,9 +41,10 @@ OUT="$ROOT/container/versions.lock"
     echo "[tools]"
     for t in bash tmux asciinema shellcheck bats tcpdump jq git make python3; do
         case "$t" in
-            python3) v="$(python3 --version 2>&1)" ;;
-            bash) v="$(bash --version | head -1)" ;;
-            *) v="$("$t" --version 2>&1 | head -1)" ;;
+            python3) v="$(python3 --version 2>&1 || true)" ;;
+            bash) v="$(bash --version 2>/dev/null | head -1 || true)" ;;
+            tmux) v="$(tmux -V 2>&1 || true)" ;;
+            *) v="$("$t" --version 2>&1 | head -1 || true)" ;;
         esac
         echo "$t=$v"
     done

@@ -29,7 +29,8 @@ echo "==> Coletando evidências de $RUN_ID"
 # ---------------------------------------------------------------------------
 echo "    encerrando capturas pendentes (tcpdump)"
 for m in attacker firewall target; do
-    ./scripts/backend.sh pcap_stop "$m" >/dev/null 2>&1 || true
+    ./scripts/docker.sh compose -f container/docker-compose.yml exec -T lab \
+        ./scripts/backend.sh pcap_stop "$m" >/dev/null 2>&1 || true
 done
 
 # ---------------------------------------------------------------------------

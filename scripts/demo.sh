@@ -44,6 +44,13 @@ echo "# RUN_ID: $RUN_ID"
 echo "# Início (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "############################################################"
 
+# 0. Ambiente limpo: descarta contêiner/VM de sessões anteriores.
+#    As evidências ficam no bind mount e NÃO são afetadas. Isso garante que o
+#    baseline seja executado sobre a política inicial recém-instalada, e não
+#    sobre um firewall que já recebeu hardening em uma sessão anterior.
+step "ambiente limpo (descarta contêiner anterior)" \
+    ./scripts/docker.sh compose -f container/docker-compose.yml down --remove-orphans
+
 # 1. Diagnóstico
 step "preflight (diagnóstico do ambiente)" \
     bash -c "./scripts/preflight.sh | tee '$EV/preflight.txt'"
@@ -53,6 +60,10 @@ if ! ./scripts/docker.sh image inspect netkit-firewall-lab:1.0.0 >/dev/null 2>&1
     step "instalação (build da imagem com Netkit-JH)" \
         ./scripts/docker.sh compose -f container/docker-compose.yml build
 fi
+
+# 2b. Contêiner de execução no ar
+step "container (up)" \
+    ./scripts/docker.sh compose -f container/docker-compose.yml up -d
 
 # 3. Validação dos comandos (dentro do contêiner)
 step "validate (comandos Netkit no contêiner)" \
@@ -72,17 +83,19 @@ for scenario in baseline anti-spoofing icmp-inspection hardening; do
     step "cenário: $scenario" ./scripts/run-scenario.sh "$scenario" "$RUN_ID"
 done
 
-# 7. Layout de consoles para acompanhamento
-step "console (layout das três máquinas)" ./scripts/console.sh
-
-# 8. Testes de integração (requer lab ativo)
+# 7. Testes de integração (requer lab ativo)
 step "integration-test (Bats)" \
     bash -c "bats tests/integration | tee '$EV/tests-integration.txt'"
 
-# 9. Coleta, verificação e relatório (nesta ordem)
+# 8. Coleta, verificação e relatório (nesta ordem)
 step "collect (evidências + manifesto + SHA256SUMS)" ./scripts/collect-evidence.sh "$RUN_ID"
 step "verify (integridade SHA-256)" ./scripts/verify-evidence.sh "$RUN_ID"
 step "report (relatório + matriz experimental)" ./scripts/report.sh "$RUN_ID"
+
+# 9. Layout de consoles: por último, para não interferir na injeção de
+#    comandos dos cenários/coleta (anexar consoles deixa os painéis do tmux
+#    em modo interativo).
+step "console (layout das três máquinas)" ./scripts/console.sh
 
 # 10. Encerramento controlado (NÃO remove evidências)
 step "stop (encerramento controlado)" \

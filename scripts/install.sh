@@ -28,7 +28,6 @@ INSTALLER_NAME="install-netkit-jh-${NETKIT_VERSION}.sh"
 TARGET_DIR="${NETKIT_HOME:-$HOME/netkit-jh}"
 LOG_DIR="${INSTALL_LOG_DIR:-$PWD/logs}"
 LOG_FILE="$LOG_DIR/install-$(date -u +%Y%m%dT%H%M%SZ).log"
-INSPECTION_DIR=""
 
 DRY_RUN=false
 ASSUME_YES=false
@@ -79,7 +78,6 @@ fi
 # 2. Download para diretório temporário (NUNCA curl | bash)
 # ---------------------------------------------------------------------------
 TMP_DIR="$(mktemp -d /tmp/netkit-install-XXXXXX)"
-INSPECTION_DIR="$TMP_DIR"
 trap 'rm -rf "$TMP_DIR"' EXIT
 log "Diretório temporário: $TMP_DIR"
 
@@ -242,6 +240,6 @@ fi
 log "=== Instalação concluída ==="
 log "  versão: ${NETKIT_VERSION}"
 log "  destino: $TARGET_DIR"
-log "  lstart: $($TARGET_DIR/bin/lstart --version 2>/dev/null | head -1 || echo 'n/d')"
+log "  lstart: $("$TARGET_DIR"/bin/lstart --version 2>/dev/null | head -1 || echo 'n/d')"
 log "  log completo: $LOG_FILE"
 log "Abra um novo terminal (ou 'source ~/.bashrc' / 'source ~/.zshrc') para usar o Netkit."

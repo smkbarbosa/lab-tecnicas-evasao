@@ -6,13 +6,14 @@
 load ../test_helper
 
 setup() {
-    command -v docker >/dev/null 2>&1 || skip "docker ausente"
-    docker image inspect netkit-firewall-lab:1.0.0 >/dev/null 2>&1 \
+    DOCKER_BIN="$PROJECT_ROOT/scripts/docker.sh"
+    [[ -x "$DOCKER_BIN" ]] || skip "wrapper scripts/docker.sh ausente"
+    "$DOCKER_BIN" image inspect netkit-firewall-lab:1.0.0 >/dev/null 2>&1 \
         || skip "imagem não construída (make install)"
 }
 
 inx() { # executa um comando dentro do contêiner de execução
-    docker compose -f "$PROJECT_ROOT/container/docker-compose.yml" \
+    "$DOCKER_BIN" compose -f "$PROJECT_ROOT/container/docker-compose.yml" \
         exec -T lab bash -lc "$*"
 }
 
@@ -33,12 +34,12 @@ inx() { # executa um comando dentro do contêiner de execução
     run inx 'grep -E "USE_TMUX|VM_CON0|TMUX_OPEN_TERMS" ~/.netkit/netkit.conf'
     assert_success
     assert_output --partial "USE_TMUX=TRUE"
-    assert_output --partial "VM_CON0=pty"
+    assert_output --partial "VM_CON0=this"
     assert_output --partial "TMUX_OPEN_TERMS=FALSE"
 }
 
 @test "nenhuma capability é concedida ao contêiner (cap_drop ALL)" {
-    run docker inspect netkit-firewall-lab \
+    run "$DOCKER_BIN" inspect netkit-firewall-lab \
         --format '{{.HostConfig.Privileged}}|{{.HostConfig.CapAdd}}|{{.HostConfig.CapDrop}}|{{.HostConfig.SecurityOpt}}'
     assert_success
     assert_output --partial "false|[]|[ALL]"
@@ -46,7 +47,7 @@ inx() { # executa um comando dentro do contêiner de execução
 }
 
 @test "nenhuma porta é publicada no hospedeiro" {
-    run docker inspect netkit-firewall-lab --format '{{.HostConfig.PortBindings}}'
+    run "$DOCKER_BIN" inspect netkit-firewall-lab --format '{{.HostConfig.PortBindings}}'
     assert_success
     assert_output --partial "map[]"
 }
@@ -54,7 +55,7 @@ inx() { # executa um comando dentro do contêiner de execução
 @test "o usuário do contêiner não é root" {
     run inx 'id -u'
     assert_success
-    refute_output --partial "0"
+    refute_output "0"
     run inx 'id -un'
     assert_output --partial "labuser"
 }
@@ -66,8 +67,9 @@ inx() { # executa um comando dentro do contêiner de execução
 }
 
 @test "um hub virtual (uml_switch) pode ser criado e destruído" {
-    socket="/home/labuser/.netkit/hubs/vhub_test_bats.cnct"
-    run inx "rm -f '$socket'; uml_switch -hub -unix '$socket' </dev/null >/dev/null 2>&1 & sleep 1; test -S '$socket' && echo OK; pkill -f uml_switch; true"
+    # Socket e PID exclusivos deste teste: NUNCA matar os hubs das VMs em
+    # execução (um `pkill -f uml_switch` derrubaria a topologia ativa).
+    run inx 'sock="/home/labuser/.netkit/hubs/vhub_bats_$$.cnct"; rm -f "$sock"; uml_switch -hub -unix "$sock" </dev/null >/dev/null 2>&1 & p=$!; sleep 1; ok=0; [ -S "$sock" ] && { echo OK; ok=1; }; kill "$p" 2>/dev/null; wait "$p" 2>/dev/null; rm -f "$sock"; [ "$ok" = 1 ]'
     assert_success
     assert_output --partial "OK"
 }

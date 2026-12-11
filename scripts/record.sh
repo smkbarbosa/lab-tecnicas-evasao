@@ -27,12 +27,13 @@ case "$MODE" in
         # Garante container e consoles prontos
         "${COMPOSE[@]}" up -d >/dev/null
         "$ROOT/scripts/console.sh"
-        # grava o que aparece na sessão tmux (console das três máquinas)
+        # grava o que aparece na sessão tmux (console das três máquinas).
+        # CLI do asciinema 2.4: o comando vai em -c e o arquivo é posicional.
         "${COMPOSE[@]}" exec -it lab bash -lc "
             asciinema rec \
                 --title 'netkit-firewall-lab: sessão interativa ($RUN_ID)' \
-                --output '/workspace/evidence/$RUN_ID/interactive.cast' \
-                -- tmux attach -t lab
+                -c 'tmux attach -t lab' \
+                '/workspace/evidence/$RUN_ID/interactive.cast'
         "
         echo "==> Gravação salva em evidence/$RUN_ID/interactive.cast"
         ;;

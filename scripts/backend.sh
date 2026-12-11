@@ -10,7 +10,7 @@ export BACKEND="${BACKEND:-netkit}"
 export LAB_DIR="${LAB_DIR:-$ROOT/lab}"
 export EVIDENCE_ROOT="${EVIDENCE_ROOT:-$ROOT/evidence}"
 
-# shellcheck source=../backends/common.sh
+# shellcheck source=backends/common.sh
 source "$ROOT/backends/common.sh"
 
 action="${1:-}"

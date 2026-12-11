@@ -100,5 +100,9 @@ Verificação de integridade: `make verify RUN_ID=<id>`.
 - `docs/01-diagnostico.md` — diagnóstico do ambiente
 - `docs/02-arquitetura.md` — backends intercambiáveis e containerização
 - `docs/03-instalacao.md` — inspeção do instalador e versões fixadas
+- `docs/04-cenarios.md` — cenários, hipóteses, variáveis e critérios
+- `docs/05-execucao.md` — procedimentos e diagnóstico de falhas
+- `docs/06-evidencias.md` — coleta, integridade e preservação
+- `docs/07-diferencas-backends.md` — Netkit-JH × Kathará
 - `docs/08-poc-docker.md` — prova de conceito Netkit-JH + Docker
 - `docs/10-relatorio-cientifico.md` — objetivos, hipóteses, limitações, referências

@@ -69,8 +69,12 @@ if ((CAPTURES_ON)); then
     gexec firewall "tcpdump -r ${GUEST_CAP_DIR}/spoof-egress-eth1.pcap -nn 2>/dev/null | head -60" 20 \
         >"$EVIDENCE_DIR/spoof-egress-resumo.txt" 2>&1 || true
 
-    ingress_hits="$(grep -c '10.20.0.5' "$EVIDENCE_DIR/spoof-ingress-resumo.txt" 2>/dev/null || echo 0)"
-    egress_hits="$(grep -c '10.20.0.5' "$EVIDENCE_DIR/spoof-egress-resumo.txt" 2>/dev/null || echo 0)"
+    # `grep -c` imprime "0" E retorna status 1 quando não há ocorrências; por
+    # isso `$(grep -c ... || echo 0)` produzia a string "0\n0" e quebrava as
+    # comparações aritméticas abaixo (falso FAIL). Atribui-se o valor e trata-se
+    # apenas o status de saída.
+    ingress_hits="$(grep -c '10.20.0.5' "$EVIDENCE_DIR/spoof-ingress-resumo.txt" 2>/dev/null)" || ingress_hits=0
+    egress_hits="$(grep -c '10.20.0.5' "$EVIDENCE_DIR/spoof-egress-resumo.txt" 2>/dev/null)" || egress_hits=0
 else
     ingress_hits=0
     egress_hits=0

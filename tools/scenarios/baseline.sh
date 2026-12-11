@@ -17,6 +17,16 @@ banner "CENÁRIO 5.1 — BASELINE  (run: ${RUN_ID:-n/d})"
 require_lab || exit 3
 
 # ---------------------------------------------------------------------------
+# 0. Estado inicial determinístico
+# ---------------------------------------------------------------------------
+banner "0. Restauração da política inicial do firewall"
+if ! reset_initial_policy; then
+    echo "ERRO: baseline sem política inicial verificável (pré-condição não atendida)." >&2
+    exit 3
+fi
+echo "  política inicial reaplicada a partir de /hostlab/firewall.startup"
+
+# ---------------------------------------------------------------------------
 # 1. Diagnóstico da topologia
 # ---------------------------------------------------------------------------
 banner "1. Interfaces e rotas"

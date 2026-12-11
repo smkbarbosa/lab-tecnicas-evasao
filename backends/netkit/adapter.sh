@@ -241,12 +241,23 @@ backend::exec() {
     rc_file="$base/$nonce.rc"
     rm -f "$base/$nonce.out" "$rc_file"
 
+    # Se o painel estiver em copy-mode (por exemplo após abrir os consoles
+    # interativos com `make console`), as teclas enviadas por `vcommand` são
+    # consumidas pelo modo de cópia e o comando NUNCA chega ao guest. Cancela
+    # o modo antes de injetar; `-X cancel` é inofensivo fora do copy-mode.
+    timeout 5 tmux -L netkit send-keys -t="$machine:netkit-vm.0" -X cancel \
+        >/dev/null 2>&1 || true
+
     # O wrapper abaixo roda o comando do chamador entre chaves, redireciona
     # tudo para o arquivo de saída e só então grava o código de retorno
     # (garantindo que o .rc apareça depois de a saída estar completa).
-    "$(_netkit_bin vcommand)" -m "$machine" --timeout 1 --command \
+    #
+    # O `timeout` externo protege o harness contra um servidor tmux travado:
+    # sem ele, um `send-keys` bloqueado congelaria a coleta de evidências.
+    timeout --kill-after=2 $((timeout + 5)) "$(_netkit_bin vcommand)" \
+        -m "$machine" --timeout 1 --command \
         "{ $cmd ; } >'$guest_base/$nonce.out' 2>&1; echo \$? >'$guest_base/$nonce.rc'" \
-        >/dev/null 2>&1
+        >/dev/null 2>&1 || true
 
     # Espera o .rc aparecer (o comando pode demorar mais que o --timeout do
     # vcommand, que serve apenas para injetar o texto no terminal).

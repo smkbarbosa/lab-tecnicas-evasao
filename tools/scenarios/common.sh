@@ -37,6 +37,23 @@ save() {
     echo "  evidência: $outfile"
 }
 
+# Reaplica a política inicial DENTRO do nó firewall (mesmo arquivo usado no
+# boot da topologia). Torna o baseline determinístico mesmo quando o
+# laboratório já recebeu hardening em uma execução anterior (por exemplo,
+# `make baseline` isolado depois de `make hardening`).
+reset_initial_policy() {
+    local out rc
+    out="$(gexec firewall "sh /hostlab/firewall.startup" 40 2>&1)"
+    rc=$?
+    printf '%s\n' "$out" >"$EVIDENCE_DIR/politica-inicial-reset.txt"
+    if ((rc != 0)); then
+        echo "AVISO: não foi possível reaplicar a política inicial (rc=$rc)." >&2
+        echo "       Saída em politica-inicial-reset.txt" >&2
+        return 1
+    fi
+    return 0
+}
+
 # Salva regras e contadores do firewall
 save_firewall_rules() { # save_firewall_rules <sufixo>
     local suffix="$1"

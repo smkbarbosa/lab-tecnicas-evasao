@@ -17,6 +17,13 @@
 #
 # Uso: scripts/poc-netkit-docker.sh
 
+# Diretivas de arquivo (intencionais):
+#   SC2016: os blocos `bash -c '...'` expandem variáveis DENTRO do shell
+#           interno (inclusive no contêiner), não no shell externo.
+#   SC2317: falso positivo — inx() é redefinida em blocos condicionais.
+# shellcheck disable=SC2016
+# shellcheck disable=SC2317
+
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

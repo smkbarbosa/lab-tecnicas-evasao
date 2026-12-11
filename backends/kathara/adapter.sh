@@ -39,13 +39,12 @@ EOF
     fi
 }
 
-# Máquinas declaradas em lab.conf (fonte única da topologia)
+# Máquinas declaradas em lab.conf (fonte única da topologia).
+# Leitura textual: `maquina[mem]=...` não pode ser `source`ado sob `set -u`
+# (o bash interpreta "mem" como variável de índice aritmético).
 _kathara_machines() {
-    # shellcheck disable=SC1090,SC1091
-    source "$LAB_DIR/lab.conf" 2>/dev/null || true
-    # Intencionalmente sem aspas: expande a lista em uma máquina por linha.
-    # shellcheck disable=SC2086
-    printf '%s\n' ${machines:-}
+    sed -n 's/^[[:space:]]*machines=//p' "$LAB_DIR/lab.conf" | head -1 \
+        | tr -d '"' | tr ' ' '\n' | sed '/^$/d'
 }
 
 backend::name() { echo "kathara"; }
