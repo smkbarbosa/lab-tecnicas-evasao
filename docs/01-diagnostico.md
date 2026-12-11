@@ -63,7 +63,7 @@ virtualização aninhada.
 ## 5. WSL2 — implicações registradas
 
 1. **Console gráfico indisponível** → Netkit configurado para tmux
-   (`USE_TMUX=TRUE`, `TMUX_OPEN_TERMS=FALSE`, `VM_CON0=pty`), sem `xterm`.
+   (`USE_TMUX=TRUE`, `TMUX_OPEN_TERMS=FALSE`, `VM_CON0=this`), sem `xterm`.
 2. **`/dev/net/tun` disponível**, mas **não é utilizado**: o laboratório não
    declara domínios `tap`, então não há criação de interfaces TAP no
    hospedeiro nem regras `iptables` no hospedeiro.

@@ -85,8 +85,11 @@ imagem grava `~/.netkit/netkit.conf` com:
 ```
 USE_TMUX=TRUE
 TMUX_OPEN_TERMS=FALSE
-VM_CON0=pty
+VM_CON0=this
 ```
+
+> `VM_CON0=this` é obrigatório no modo headless: com `pty`, o console cai em um
+> pseudo-terminal sem leitor e o boot do guest trava após as checagens do UML.
 
 `~/.netkit/netkit.conf` é o mecanismo oficial de sobreposição do usuário
 (tem precedência sobre `$NETKIT_HOME/netkit.conf`), o que mantém a instalação
