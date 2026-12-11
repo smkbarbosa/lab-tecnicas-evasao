@@ -117,7 +117,7 @@ Pages, com a documentação em Markdown publicada no mesmo site.
 
 1. No GitHub, abra **Settings → Pages**.
 2. Em **Build and deployment**, escolha **Deploy from a branch**.
-3. Selecione a branch `master` e a pasta **`/docs`**; salve.
+3. Selecione a branch `main` e a pasta **`/docs`**; salve.
 4. O site fica em `https://<usuario>.github.io/<repositorio>/`.
 
 Pré-visualização local (a página principal não depende de Jekyll):
