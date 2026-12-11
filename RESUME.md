@@ -65,16 +65,19 @@ Lembretes de ambiente:
 
 ## Pendências
 
-1. Reexecutar o **PoC** (`make poc`) após as correções e atualizar
-   `docs/08-poc-docker.md` com o resultado final e os desvios.
-2. Preencher a seção **Resultados observados** de
-   `docs/10-relatorio-cientifico.md` a partir do `RUN_ID` de referência.
-3. Confirmar a execução de referência completa (`demo` com todos os PASS,
-   integridade PASS e relatório gerado) e commitar eventuais ajustes.
+Nenhuma pendência bloqueante. O escopo "plano completo + PoC" está fechado:
+
+- PoC `poc-20261211T010817Z`: **7/7 PASS** (`docs/08-poc-docker.md`).
+- Execução de referência `20261211T0130Z`: **19/19 PASS**, integridade PASS,
+  árvore limpa (`git_dirty_files=0`); resultados em
+  `docs/10-relatorio-cientifico.md` §10.
 
 ## Observações
 
+- `evidence/20261211T0045Z/` foi uma execução válida anterior (19 PASS), mas com
+  documentação em edição durante a coleta; a referência canônica é
+  `evidence/20261211T0130Z/`.
 - `evidence/dev1/` e `evidence/20261211T0030Z/` são execuções de
   desenvolvimento (a segunda foi interrompida por edição concorrente do
-  script); a execução de referência é a mais recente com `report.md`.
+  script).
 - O rebuild da imagem só é necessário se `container/Dockerfile` mudar.

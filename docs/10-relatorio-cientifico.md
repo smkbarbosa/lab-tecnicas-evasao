@@ -191,18 +191,18 @@ Detalhes em `docs/05-execucao.md` e `docs/06-evidencias.md`.
 
 | Item | Valor |
 |---|---|
-| `RUN_ID` | `20261211T0045Z` |
-| Início (UTC) | 2026-12-11T00:40:32Z |
-| Fim (UTC) | 2026-12-11T00:45:55Z |
+| `RUN_ID` | `20261211T0130Z` |
+| Início (UTC) | 2026-12-11T01:21:36Z |
+| Fim (UTC) | 2026-12-11T01:28:27Z |
 | Backend | `netkit` (Netkit-JH 1.1.3, kernel UML 5.10.4) |
 | Imagem | `netkit-firewall-lab@sha256:741ff98f23222fdaf471eadb1fe9dca7df085a7a6bfeb8c05e81f5fbe5facfe7` |
-| Commit Git | `951b330` (documentação editada durante a execução não afeta o código) |
-| Tempo de boot da topologia | 109 s |
-| Memória do contêiner | 285,7 MiB / 7,59 GiB |
+| Commit Git | `725588e` (árvore limpa; `git_dirty_files=0` no manifesto) |
+| Tempo de boot da topologia | 83 s |
+| Memória do contêiner | 292,6 MiB / 7,59 GiB |
 | Integridade (`EXP-07`) | **PASS** — 74 artefatos, `sha256sum -c` e recálculo do manifesto sem divergências |
 | Totais da matriz | **PASS=19 · FAIL=0 · SKIP=0 · BLOCKED=0** |
 
-Fonte: `evidence/20261211T0045Z/results.csv`, `report.md`,
+Fonte: `evidence/20261211T0130Z/results.csv`, `report.md`,
 `integrity-check.txt` e `evidence-manifest.json`. Nenhum valor abaixo foi
 transcrito de expectativa: todos vêm das linhas `PASS/FAIL` produzidas pelos
 cenários.
@@ -244,7 +244,7 @@ cenários.
    que as contramedidas não quebraram o caso de uso autorizado.
 4. **Integridade (EXP-07):** `sha256sum -c SHA256SUMS` e o recálculo
    independente do manifesto passaram para todos os artefatos; a verificação é
-   reproduzível com `make verify RUN_ID=20261211T0045Z`.
+   reproduzível com `make verify RUN_ID=20261211T0130Z`.
 
 ### 10.5 O que não foi observado
 
