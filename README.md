@@ -36,7 +36,9 @@ make validate      # valida os comandos disponíveis
 make demo          # execução experimental COMPLETA com coleta de evidências
 ```
 
-`make demo` preserva as evidências mesmo quando algum teste falha.
+`make demo` preserva as evidências mesmo quando algum teste falha. Ele
+descarta o contêiner de execuções anteriores e sobe um novo, garantindo que o
+baseline rode sobre a política inicial recém-instalada.
 
 ## Topologia
 
