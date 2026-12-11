@@ -187,12 +187,73 @@ Detalhes em `docs/05-execucao.md` e `docs/06-evidencias.md`.
 
 ## 10. Resultados observados
 
-<!-- OBSERVADOS: substituir após a execução de referência. -->
+### 10.1 Execução de referência
 
-Os resultados observados são lidos de `evidence/<RUN_ID>/results.csv` e
-`report.md`, gerados exclusivamente a partir da execução real. Cada linha
-registra cenário, ID, valor esperado, valor observado, status, arquivo de
-evidência, justificativa e horário UTC.
+| Item | Valor |
+|---|---|
+| `RUN_ID` | `20261211T0045Z` |
+| Início (UTC) | 2026-12-11T00:40:32Z |
+| Fim (UTC) | 2026-12-11T00:45:55Z |
+| Backend | `netkit` (Netkit-JH 1.1.3, kernel UML 5.10.4) |
+| Imagem | `netkit-firewall-lab@sha256:741ff98f23222fdaf471eadb1fe9dca7df085a7a6bfeb8c05e81f5fbe5facfe7` |
+| Commit Git | `951b330` (documentação editada durante a execução não afeta o código) |
+| Tempo de boot da topologia | 109 s |
+| Memória do contêiner | 285,7 MiB / 7,59 GiB |
+| Integridade (`EXP-07`) | **PASS** — 74 artefatos, `sha256sum -c` e recálculo do manifesto sem divergências |
+| Totais da matriz | **PASS=19 · FAIL=0 · SKIP=0 · BLOCKED=0** |
+
+Fonte: `evidence/20261211T0045Z/results.csv`, `report.md`,
+`integrity-check.txt` e `evidence-manifest.json`. Nenhum valor abaixo foi
+transcrito de expectativa: todos vêm das linhas `PASS/FAIL` produzidas pelos
+cenários.
+
+### 10.2 Matriz observada (inicial × pós-hardening)
+
+| ID | Teste | Observado inicial | Observado pós-hardening | Status |
+|---|---|---|---|---|
+| EXP-01 | Serviço HTTP a partir do firewall | Permitido (`http-firewall.txt`) | Permitido (`http-firewall-pos.txt`) | **PASS** |
+| EXP-02 | TCP externo não autorizado (9999) | Bloqueado (`tcp-nao-autorizado.txt`) | Bloqueado (`tcp-nao-autorizado-pos.txt`) | **PASS** |
+| EXP-03 | Origem incompatível (10.20.0.5 via EXTERNA) | Bloqueado; pacote no ingresso e ausente no egresso | Bloqueado | **PASS** |
+| EXP-04 | ICMP externo convencional | Permitido (3/3 ecos) | Bloqueado | **PASS** |
+| EXP-05 | ICMP com marcador 0x4e4b4c41 | Permitido (3/3 ecos; payload na captura) | Bloqueado | **PASS** |
+| EXP-06 | Disponibilidade do serviço interno | Operacional | Operacional | **PASS** |
+| EXP-07 | Integridade das evidências | Verificável | Verificável | **PASS** |
+
+### 10.3 Resultados auxiliares
+
+| ID | Cenário | Observação | Status |
+|---|---|---|---|
+| TOP-01 | baseline | `net.ipv4.ip_forward=1` no firewall | **PASS** |
+| TOP-02 | baseline | 3/3 ecos atacante → 10.10.0.1 | **PASS** |
+| ICMP-01 | icmp-inspection | exceções de diagnóstico presentes na política inicial (`--icmp-type 8/0/3/11`) | **PASS** |
+| ICMP-02 | icmp-inspection | captura mostra identificador, sequência e payload do eco | **PASS** |
+| HARD-01 | hardening | porta 22 local do firewall não aceita conexão (`INPUT=DROP` + regra explícita) | **PASS** |
+
+### 10.4 Leitura dos resultados
+
+1. **Anti-spoofing (EXP-03):** o pacote com origem `10.20.0.5` foi observado em
+   `eth0` (ingresso) e **não** em `eth1` (saída), com registro `NK-SPOOF-FWD` no
+   `dmesg`. O descarte ocorreu entre zonas, como esperado; a ausência de
+   resposta ao `ping` foi confirmada, mas não usada isoladamente como critério.
+2. **ICMP (EXP-04/05):** na política inicial os ecos atravessaram e o payload
+   sintético apareceu na captura (`tcpdump -v`); após o hardening, a remoção
+   das exceções em `FORWARD` fez os mesmos testes falharem no encaminhamento,
+   sem afetar o HTTP legítimo.
+3. **Hardening (EXP-01/EXP-06):** o fluxo `firewall → 10.20.0.10:8080`
+   continuou respondendo 200 e o serviço local seguiu operacional, mostrando
+   que as contramedidas não quebraram o caso de uso autorizado.
+4. **Integridade (EXP-07):** `sha256sum -c SHA256SUMS` e o recálculo
+   independente do manifesto passaram para todos os artefatos; a verificação é
+   reproduzível com `make verify RUN_ID=20261211T0045Z`.
+
+### 10.5 O que não foi observado
+
+- Não houve teste de carga, concorrência ou tráfego real.
+- Não foi executada uma segunda repetição estatística da matriz; os resultados
+  são qualitativos (permitido/bloqueado) e de uma única execução de referência.
+- O backend Kathará não foi executado neste ambiente (ver `docs/07`).
+- Nenhum canal encoberto funcional foi implementado ou testado (restrição do
+  enunciado).
 
 ## 11. Limitações do experimento
 

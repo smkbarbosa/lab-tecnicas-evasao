@@ -32,6 +32,7 @@ O `RUN_ID` aparece em todos os artefatos derivados e no manifesto.
 | `<cenario>.exit` / `.rc` | contêiner | código de saída real do cenário |
 | `<cenario>.results.csv` | cenário | linhas da matriz daquele cenário |
 | `interfaces-rotas-<maquina>.txt` | guest | endereços e rotas |
+| `politica-inicial-reset.txt` | firewall | saída da reaplicação determinística da política inicial |
 | `iptables-*.txt` | firewall | regras, contadores e tabelas `nat`/`mangle` |
 | `sysctl-*.txt` | firewall | parâmetros de kernel relevantes |
 | `*.pcap` | firewall | capturas de rede |

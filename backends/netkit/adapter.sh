@@ -185,9 +185,9 @@ backend::stop() {
 
     for m in $machines_list; do
         if [[ "${1:-}" == "--force" ]]; then
-            "$(_netkit_bin vcrash)" -m "$m" >/dev/null 2>&1 || true
+            "$(_netkit_bin vcrash)" "$m" >/dev/null 2>&1 || true
         else
-            "$(_netkit_bin vhalt)" -m "$m" >/dev/null 2>&1 || true
+            "$(_netkit_bin vhalt)" "$m" >/dev/null 2>&1 || true
         fi
     done
     # Encerra eventuais VMs remanescentes e remove hubs/sockets residuais.

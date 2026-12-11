@@ -143,8 +143,13 @@ step "POC-03" "Comandos Netkit-JH instalados e executáveis" \
 step "POC-04" "Inicialização de UMA máquina Netkit (User-mode Linux)" \
     bash -c '
         inx() { ./scripts/docker.sh compose -f container/docker-compose.yml exec -T lab bash -lc "$*"; }
-        rm -rf /tmp/netkit-poc && inx "mkdir -p /tmp/netkit-poc"
-        inx "cd /tmp/netkit-poc && /opt/netkit-jh/bin/vstart poc1 --eth0=POCDOMAIN -M 64 -D -H --tmux-detached"
+        # Estado limpo de execuções anteriores (apenas as VMs do PoC; nunca o
+        # laboratório principal, que pode estar ativo em outra sessão).
+        inx "tmux -L netkit kill-session -t poc1 2>/dev/null; tmux -L netkit kill-session -t poc2 2>/dev/null; for i in 1 2 3; do ps -eo pid=,comm=,args= | grep -E \"^ *[0-9]+ (netkit-kernel|block-wrapper|vstart) \" | grep -E \"poc[12]\" | grep -v grep | awk \"{print \\\$1}\" | xargs -r kill -9; sleep 1; done; rm -rf /home/labuser/.netkit/machines/poc1 /home/labuser/.netkit/machines/poc2 /tmp/netkit-poc"
+        inx "mkdir -p /tmp/netkit-poc"
+        # Com con0=this o vstart roda em foreground e bloquearia o docker exec;
+        # por isso é destacado (setsid/nohup), como no adaptador do backend.
+        inx "cd /tmp/netkit-poc && setsid nohup /opt/netkit-jh/bin/vstart poc1 --eth0=POCDOMAIN -M 64 -D -H --tmux-detached >>/tmp/netkit-poc/vstart-poc1.log 2>&1 </dev/null &"
         ok=0
         for i in $(seq 1 45); do
             if inx "/opt/netkit-jh/bin/vcommand -m poc1 --timeout 3 --command \"echo POC-ALIVE\"" 2>/dev/null | grep -q POC-ALIVE; then
@@ -163,7 +168,7 @@ step "POC-04" "Inicialização de UMA máquina Netkit (User-mode Linux)" \
 step "POC-05" "Comunicação entre DUAS máquinas Netkit (hub virtual + ping)" \
     bash -c '
         inx() { ./scripts/docker.sh compose -f container/docker-compose.yml exec -T lab bash -lc "$*"; }
-        inx "cd /tmp/netkit-poc && /opt/netkit-jh/bin/vstart poc2 --eth0=POCDOMAIN -M 64 -D -H --tmux-detached"
+        inx "cd /tmp/netkit-poc && setsid nohup /opt/netkit-jh/bin/vstart poc2 --eth0=POCDOMAIN -M 64 -D -H --tmux-detached >>/tmp/netkit-poc/vstart-poc2.log 2>&1 </dev/null &"
         ok2=0
         for i in $(seq 1 45); do
             if inx "/opt/netkit-jh/bin/vcommand -m poc2 --timeout 3 --command \"echo POC-ALIVE2\"" 2>/dev/null | grep -q POC-ALIVE2; then
@@ -198,9 +203,13 @@ step "POC-06" "Acesso ao console das máquinas por tmux (vconnect/vcommand)" \
 step "POC-07" "Encerramento controlado e limpeza de recursos experimentais" \
     bash -c '
         inx() { ./scripts/docker.sh compose -f container/docker-compose.yml exec -T lab bash -lc "$*"; }
-        inx "cd /tmp/netkit-poc && /opt/netkit-jh/bin/vhalt -m poc1 2>/dev/null; /opt/netkit-jh/bin/vhalt -m poc2 2>/dev/null; true"
+        # Assinatura do Netkit-JH 1.1.3: MACHINE-ID é POSICIONAL (não há -m).
+        inx "cd /tmp/netkit-poc && /opt/netkit-jh/bin/vhalt poc1 poc2 2>/dev/null; true"
         sleep 2
-        inx "cd /tmp/netkit-poc && /opt/netkit-jh/bin/vcrash -m poc1 2>/dev/null; /opt/netkit-jh/bin/vcrash -m poc2 2>/dev/null; true"
+        inx "cd /tmp/netkit-poc && /opt/netkit-jh/bin/vcrash poc1 poc2 2>/dev/null; true"
+        sleep 2
+        # Resíduos de metadados/processos do PoC (nunca do laboratório principal).
+        inx "tmux -L netkit kill-session -t poc1 2>/dev/null; tmux -L netkit kill-session -t poc2 2>/dev/null; for i in 1 2 3; do ps -eo pid=,comm=,args= | grep -E \"^ *[0-9]+ (netkit-kernel|block-wrapper|vstart) \" | grep -E \"poc[12]\" | grep -v grep | awk \"{print \\\$1}\" | xargs -r kill -9; sleep 1; done; rm -rf /home/labuser/.netkit/machines/poc1 /home/labuser/.netkit/machines/poc2"
         inx "/opt/netkit-jh/bin/vlist 2>/dev/null || true"
         left=$(inx "/opt/netkit-jh/bin/vlist 2>/dev/null | grep -c labuser || true" 2>/dev/null || true)
         left="${left:-0}"
@@ -272,6 +281,22 @@ echo "############################################################"
         echo "Netkit-JH é interrompido (status BLOCKED) e a limitação é publicada"
         echo "em \`docs/09-impedimentos.md\`."
     fi
+    echo
+    echo "## Desvios de compatibilidade adotados (documentados)"
+    echo
+    echo "| # | Desvio | Justificativa |"
+    echo "|---|---|---|"
+    echo "| 1 | \`tmpfs\` em \`/dev/shm\` com \`exec\`, \`nosuid\`, \`nodev\`, \`size=512m\` | o Docker monta \`/dev/shm\` como \`noexec\` e o kernel UML exige execução; 512 MB evitam \`Bus error\` com três VMs |"
+    echo "| 2 | \`uml-utilities\` instalado no stage de runtime | fornece \`uml_switch\`, o hub virtual; sem ele o \`vstart\` aguarda o socket indefinidamente |"
+    echo "| 3 | \`VM_CON0=this\` em \`~/.netkit/netkit.conf\` | com \`pty\` o console cai em um pseudo-terminal sem leitor e o boot trava |"
+    echo "| 4 | \`labuser\` com UID/GID 1000 | os arquivos \`.disk\` e as evidências são gravados no bind mount com o UID do hospedeiro |"
+    echo "| 5 | alvo com \`mem=128\` e serviço via \`systemd-run\` | evita OOM no guest e o \`KillMode=control-group\` da unit de startup |"
+    echo "| 6 | \`vstart\` destacado com \`setsid nohup ... &\` | com \`con0=this\` o \`vstart\` roda em foreground e bloquearia o \`docker exec\` |"
+    echo "| 7 | \`vhalt\`/\`vcrash\` recebem o ID **posicional** | assinatura da 1.1.3 (\`vhalt [opções] MACHINE-ID...\`); \`-m\` não existe |"
+    echo
+    echo "O aviso \`Using tmux with con0=this is currently unsupported\` é um falso"
+    echo "positivo do \`vstart\` 1.1.3 (teste com \`&\` em vez de \`&&\`); o modo é"
+    echo "usado com sucesso em todas as etapas acima."
     echo
     echo "Evidências: \`evidence/$POC_ID/\`"
 } > "$REPORT"

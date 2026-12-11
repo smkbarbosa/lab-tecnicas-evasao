@@ -41,6 +41,8 @@ qualquer contramedida.
 
 **Procedimento (`tools/scenarios/baseline.sh`):**
 
+0. reaplica `/hostlab/firewall.startup` para garantir o estado inicial
+   determinístico (mesmo se o laboratório já recebeu hardening);
 1. coleta interfaces, rotas e parâmetros `sysctl` das três máquinas;
 2. salva regras, contadores e tabelas `nat`/`mangle` do firewall;
 3. verifica o encaminhamento IPv4 (`net.ipv4.ip_forward=1`);
