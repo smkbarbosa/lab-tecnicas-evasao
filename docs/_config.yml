@@ -1,0 +1,5 @@
+title: netkit-firewall-lab
+description: Laboratório acadêmico isolado para estudo de técnicas de evasão de firewalls e contramedidas, com Netkit-JH 1.1.3 e Docker.
+theme: jekyll-theme-minimal
+lang: pt-BR
+show_downloads: false

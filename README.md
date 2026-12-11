@@ -107,4 +107,27 @@ Verificação de integridade: `make verify RUN_ID=<id>`.
 - `docs/06-evidencias.md` — coleta, integridade e preservação
 - `docs/07-diferencas-backends.md` — Netkit-JH × Kathará
 - `docs/08-poc-docker.md` — prova de conceito Netkit-JH + Docker
+- `docs/09-impedimentos.md` — registro de incompatibilidades e bloqueios
 - `docs/10-relatorio-cientifico.md` — objetivos, hipóteses, limitações, referências
+
+## Página do projeto (GitHub Pages)
+
+A apresentação dos resultados está em `docs/index.html`, pronta para o GitHub
+Pages, com a documentação em Markdown publicada no mesmo site.
+
+1. No GitHub, abra **Settings → Pages**.
+2. Em **Build and deployment**, escolha **Deploy from a branch**.
+3. Selecione a branch `master` e a pasta **`/docs`**; salve.
+4. O site fica em `https://<usuario>.github.io/<repositorio>/`.
+
+Pré-visualização local (a página principal não depende de Jekyll):
+
+```bash
+python3 -m http.server 8000 --directory docs
+# abra http://localhost:8000/
+```
+
+Os links para `01-diagnostico.html` … `10-relatorio-cientifico.html` passam a
+resolver no Pages, onde o Jekyll converte os arquivos `.md` em HTML. Nenhuma
+evidência bruta é publicada: a página traz apenas resultados agregados, e
+`evidence/` permanece fora do Git.
